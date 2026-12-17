@@ -61,6 +61,13 @@ namespace YMH219_Chatbot.Servisler
 
         public void GecmisiTemizle() => _gecmis.Clear();
 
+        /// <summary>Mevcut konuşmanın yerine verilen geçmişi koyar.</summary>
+        public void GecmisiDegistir(IEnumerable<ChatMesaji> yeniGecmis)
+        {
+            _gecmis.Clear();
+            _gecmis.AddRange(yeniGecmis);
+        }
+
         /// <summary>POST isteğini gönderir; ağ ve HTTP hatalarını anlaşılır mesajlara çevirir.</summary>
         private async Task<string> IstekGonderAsync(string govde)
         {

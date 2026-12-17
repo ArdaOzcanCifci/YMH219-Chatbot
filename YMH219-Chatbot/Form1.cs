@@ -1,3 +1,4 @@
+using System.Text.Json;
 using YMH219_Chatbot.Modeller;
 using YMH219_Chatbot.Servisler;
 
@@ -7,6 +8,8 @@ namespace YMH219_Chatbot
     {
         private const string VarsayilanRol =
             "Sen yardımsever bir ders asistanısın. Kısa ve anlaşılır Türkçe yanıtlar ver. Markdown kullanma, düz metin yaz.";
+
+        private const string DosyaFiltresi = "Sohbet geçmişi (*.json)|*.json";
 
         private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(60) };
 
@@ -53,7 +56,7 @@ namespace YMH219_Chatbot
             {
                 // Yazılan mesaj kutuda kalır; kullanıcı yeniden gönderebilir.
                 lblDurum.Text = "Mesaj gönderilemedi.";
-                MessageBox.Show(this, hata.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                HataGoster(hata.Message);
             }
             finally
             {
@@ -69,6 +72,58 @@ namespace YMH219_Chatbot
             lblDurum.Text = "Sohbet geçmişi temizlendi.";
             txtMesaj.Focus();
         }
+
+        private async void btnKaydet_Click(object? sender, EventArgs e)
+        {
+            if (_chatServisi.Gecmis.Count == 0)
+            {
+                lblDurum.Text = "Kaydedilecek bir sohbet yok.";
+                return;
+            }
+
+            using var pencere = new SaveFileDialog { Filter = DosyaFiltresi, FileName = "sohbet.json" };
+            if (pencere.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            try
+            {
+                await GecmisDosyaServisi.KaydetAsync(pencere.FileName, _chatServisi.Gecmis);
+                lblDurum.Text = "Sohbet kaydedildi.";
+            }
+            catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
+            {
+                HataGoster("Sohbet kaydedilemedi: " + hata.Message);
+            }
+        }
+
+        private async void btnYukle_Click(object? sender, EventArgs e)
+        {
+            using var pencere = new OpenFileDialog { Filter = DosyaFiltresi };
+            if (pencere.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            try
+            {
+                List<ChatMesaji> gecmis = await GecmisDosyaServisi.OkuAsync(pencere.FileName);
+                _chatServisi.GecmisiDegistir(gecmis);
+
+                rtbSohbet.Clear();
+                foreach (ChatMesaji mesaj in gecmis)
+                    MesajiEkranaYaz(mesaj);
+                lblDurum.Text = "Sohbet yüklendi.";
+            }
+            catch (JsonException)
+            {
+                HataGoster("Seçilen dosya geçerli bir sohbet geçmişi değil.");
+            }
+            catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
+            {
+                HataGoster("Sohbet yüklenemedi: " + hata.Message);
+            }
+        }
+
+        private void HataGoster(string mesaj) =>
+            MessageBox.Show(this, mesaj, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
         private void txtMesaj_KeyDown(object? sender, KeyEventArgs e)
         {

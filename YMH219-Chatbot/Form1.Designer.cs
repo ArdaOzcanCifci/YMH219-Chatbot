@@ -31,6 +31,8 @@
             pnlUst = new Panel();
             lblModel = new Label();
             cmbModel = new ComboBox();
+            btnKaydet = new Button();
+            btnYukle = new Button();
             btnTemizle = new Button();
             lblRol = new Label();
             txtRol = new TextBox();
@@ -49,6 +51,8 @@
             // 
             pnlUst.Controls.Add(lblModel);
             pnlUst.Controls.Add(cmbModel);
+            pnlUst.Controls.Add(btnKaydet);
+            pnlUst.Controls.Add(btnYukle);
             pnlUst.Controls.Add(btnTemizle);
             pnlUst.Controls.Add(lblRol);
             pnlUst.Controls.Add(txtRol);
@@ -73,6 +77,28 @@
             cmbModel.Location = new Point(80, 11);
             cmbModel.Size = new Size(200, 23);
             cmbModel.TabIndex = 1;
+            // 
+            // btnKaydet
+            // 
+            btnKaydet.Name = "btnKaydet";
+            btnKaydet.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnKaydet.Click += btnKaydet_Click;
+            btnKaydet.Location = new Point(464, 10);
+            btnKaydet.Size = new Size(100, 27);
+            btnKaydet.TabIndex = 2;
+            btnKaydet.Text = "Kaydet";
+            btnKaydet.UseVisualStyleBackColor = true;
+            // 
+            // btnYukle
+            // 
+            btnYukle.Name = "btnYukle";
+            btnYukle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnYukle.Click += btnYukle_Click;
+            btnYukle.Location = new Point(576, 10);
+            btnYukle.Size = new Size(100, 27);
+            btnYukle.TabIndex = 3;
+            btnYukle.Text = "Yükle";
+            btnYukle.UseVisualStyleBackColor = true;
             // 
             // btnTemizle
             // 
@@ -186,6 +212,8 @@
         private Panel pnlUst;
         private Label lblModel;
         private ComboBox cmbModel;
+        private Button btnKaydet;
+        private Button btnYukle;
         private Button btnTemizle;
         private Label lblRol;
         private TextBox txtRol;
