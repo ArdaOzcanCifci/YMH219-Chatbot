@@ -14,6 +14,14 @@ namespace YMH219_Chatbot
         private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(60) };
 
         private readonly ChatServisi _chatServisi;
+        private readonly SohbetDeposu _depo = new(SohbetDeposu.VarsayilanKlasor);
+        private readonly List<Sohbet> _sohbetler;
+
+        /// <summary>Ekrandaki sohbet; ilk mesaj gönderilene kadar null kalır, böylece boş sohbet kaydedilmez.</summary>
+        private Sohbet? _aktifSohbet;
+
+        /// <summary>Liste kod ile doldurulurken seçim olayının sohbet açmasını engeller.</summary>
+        private bool _listeGuncelleniyor;
 
         public Form1()
         {
@@ -25,6 +33,9 @@ namespace YMH219_Chatbot
             cmbModel.Items.AddRange(ChatServisi.Modeller.ToArray());
             cmbModel.SelectedItem = _chatServisi.Model;
             txtRol.Text = VarsayilanRol;
+
+            _sohbetler = _depo.TumunuYukle();
+            ListeyiYenile();
 
             if (apiAnahtari.Length == 0)
                 lblDurum.Text = "API anahtarı bulunamadı. Kurulum için README dosyasına bakın.";
@@ -50,6 +61,7 @@ namespace YMH219_Chatbot
                 MesajiEkranaYaz(new ChatMesaji(Gonderen.Kullanici, metin));
                 MesajiEkranaYaz(new ChatMesaji(Gonderen.Bot, yanit));
                 txtMesaj.Clear();
+                AktifSohbetiKaydet(metin);
 
                 string yanitlayan = _chatServisi.SonYanitlayanModel;
                 lblDurum.Text = yanitlayan == _chatServisi.Model
@@ -69,10 +81,28 @@ namespace YMH219_Chatbot
             }
         }
 
+        private void btnYeniSohbet_Click(object? sender, EventArgs e) => YeniSohbetBaslat();
+
+        private void lstSohbetler_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (_listeGuncelleniyor || lstSohbetler.SelectedItem is not Sohbet secilen || secilen == _aktifSohbet)
+                return;
+
+            SohbetiAc(secilen);
+        }
+
+        private void chkArsiv_CheckedChanged(object? sender, EventArgs e) => ListeyiYenile();
+
         private void btnTemizle_Click(object? sender, EventArgs e)
         {
             _chatServisi.GecmisiTemizle();
             rtbSohbet.Clear();
+            if (_aktifSohbet is not null)
+            {
+                _aktifSohbet.Mesajlar.Clear();
+                _aktifSohbet.GuncellenmeTarihi = DateTime.Now;
+                SohbetiDiskeYaz(_aktifSohbet);
+            }
             lblDurum.Text = "Sohbet geçmişi temizlendi.";
             txtMesaj.Focus();
         }
@@ -92,7 +122,7 @@ namespace YMH219_Chatbot
             try
             {
                 await GecmisDosyaServisi.KaydetAsync(pencere.FileName, _chatServisi.Gecmis);
-                lblDurum.Text = "Sohbet kaydedildi.";
+                lblDurum.Text = "Sohbet dışa aktarıldı.";
             }
             catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
             {
@@ -109,12 +139,22 @@ namespace YMH219_Chatbot
             try
             {
                 List<ChatMesaji> gecmis = await GecmisDosyaServisi.OkuAsync(pencere.FileName);
-                _chatServisi.GecmisiDegistir(gecmis);
+                string? ilkMesaj = gecmis.FirstOrDefault(m => m.Gonderen == Gonderen.Kullanici)?.Metin;
 
-                rtbSohbet.Clear();
-                foreach (ChatMesaji mesaj in gecmis)
-                    MesajiEkranaYaz(mesaj);
-                lblDurum.Text = "Sohbet yüklendi.";
+                // İçe aktarılan dosya listede yeni bir sohbet olarak açılır.
+                var sohbet = new Sohbet
+                {
+                    Baslik = Sohbet.BaslikOlustur(ilkMesaj ?? Path.GetFileNameWithoutExtension(pencere.FileName)),
+                    Mesajlar = gecmis
+                };
+                if (!SohbetiDiskeYaz(sohbet))
+                    return;
+
+                _sohbetler.Add(sohbet);
+                chkArsiv.Checked = false;
+                SohbetiAc(sohbet);
+                ListeyiYenile();
+                lblDurum.Text = "Sohbet içe aktarıldı.";
             }
             catch (JsonException)
             {
@@ -124,6 +164,81 @@ namespace YMH219_Chatbot
             {
                 HataGoster("Sohbet yüklenemedi: " + hata.Message);
             }
+        }
+
+        /// <summary>Başarılı bir mesajdan sonra sohbeti oluşturur veya günceller ve diske yazar.</summary>
+        private void AktifSohbetiKaydet(string gonderilenMesaj)
+        {
+            if (_aktifSohbet is null)
+            {
+                _aktifSohbet = new Sohbet { Baslik = Sohbet.BaslikOlustur(gonderilenMesaj) };
+                _sohbetler.Add(_aktifSohbet);
+            }
+
+            _aktifSohbet.Mesajlar = _chatServisi.Gecmis.ToList();
+            _aktifSohbet.GuncellenmeTarihi = DateTime.Now;
+            SohbetiDiskeYaz(_aktifSohbet);
+            ListeyiYenile(); // yeni sohbet listenin en üstüne çıkar ve seçili görünür
+        }
+
+        private bool SohbetiDiskeYaz(Sohbet sohbet)
+        {
+            try
+            {
+                _depo.Kaydet(sohbet);
+                return true;
+            }
+            catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
+            {
+                HataGoster("Sohbet diske kaydedilemedi: " + hata.Message);
+                return false;
+            }
+        }
+
+        private void SohbetiAc(Sohbet sohbet)
+        {
+            _aktifSohbet = sohbet;
+            _chatServisi.GecmisiDegistir(sohbet.Mesajlar);
+
+            rtbSohbet.Clear();
+            foreach (ChatMesaji mesaj in sohbet.Mesajlar)
+                MesajiEkranaYaz(mesaj);
+
+            lblDurum.Text = $"\"{sohbet.Baslik}\" açıldı.";
+            txtMesaj.Focus();
+        }
+
+        private void YeniSohbetBaslat()
+        {
+            _aktifSohbet = null;
+            _chatServisi.GecmisiTemizle();
+            rtbSohbet.Clear();
+
+            _listeGuncelleniyor = true;
+            lstSohbetler.ClearSelected();
+            _listeGuncelleniyor = false;
+
+            lblDurum.Text = "Yeni sohbet. İlk mesajınızı yazın.";
+            txtMesaj.Focus();
+        }
+
+        /// <summary>Listeyi seçili görünüme (normal/arşiv) göre en yeni sohbet üstte olacak şekilde doldurur.</summary>
+        private void ListeyiYenile()
+        {
+            _listeGuncelleniyor = true;
+            lstSohbetler.BeginUpdate();
+            lstSohbetler.Items.Clear();
+
+            foreach (Sohbet sohbet in _sohbetler
+                         .Where(s => s.Arsivlendi == chkArsiv.Checked)
+                         .OrderByDescending(s => s.GuncellenmeTarihi))
+            {
+                lstSohbetler.Items.Add(sohbet);
+            }
+
+            lstSohbetler.SelectedIndex = _aktifSohbet is null ? -1 : lstSohbetler.Items.IndexOf(_aktifSohbet);
+            lstSohbetler.EndUpdate();
+            _listeGuncelleniyor = false;
         }
 
         private void HataGoster(string mesaj) =>
@@ -141,6 +256,7 @@ namespace YMH219_Chatbot
         /// <summary>Yanıt beklenirken yeni işlem başlatılmasını engeller.</summary>
         private void MesgulAyarla(bool mesgul)
         {
+            pnlSol.Enabled = !mesgul;
             pnlUst.Enabled = !mesgul;
             pnlAlt.Enabled = !mesgul;
             UseWaitCursor = mesgul;
