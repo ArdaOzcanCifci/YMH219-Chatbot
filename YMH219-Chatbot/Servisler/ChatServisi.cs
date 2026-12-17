@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using YMH219_Chatbot.Modeller;
@@ -29,22 +30,66 @@ namespace YMH219_Chatbot.Servisler
         public IReadOnlyList<ChatMesaji> Gecmis => _gecmis;
 
         /// <summary>Mesajı önceki konuşmayla birlikte modele gönderir ve yanıtı döndürür.</summary>
+        /// <exception cref="ChatServisiException">Servise erişilemezse veya yanıt alınamazsa.</exception>
         public async Task<string> MesajGonderAsync(string metin)
         {
+            if (string.IsNullOrWhiteSpace(_apiAnahtari))
+                throw new ChatServisiException("Gemini API anahtarı bulunamadı. Lütfen ayarlar.json dosyasını oluşturun.");
+
             var kullaniciMesaji = new ChatMesaji(Gonderen.Kullanici, metin);
-
-            using var istek = new HttpRequestMessage(HttpMethod.Post, $"{TemelAdres}{Model}:generateContent");
-            istek.Headers.Add("x-goog-api-key", _apiAnahtari);
-            istek.Content = new StringContent(GovdeHazirla(kullaniciMesaji), Encoding.UTF8, "application/json");
-
-            using HttpResponseMessage cevap = await _httpClient.SendAsync(istek);
-            cevap.EnsureSuccessStatusCode();
-            string yanit = YanitiCozumle(await cevap.Content.ReadAsStringAsync());
+            string json = await IstekGonderAsync(GovdeHazirla(kullaniciMesaji));
+            string yanit = YanitiCozumle(json);
 
             // Geçmişe yalnızca başarılı olan soru-yanıt çifti eklenir.
             _gecmis.Add(kullaniciMesaji);
             _gecmis.Add(new ChatMesaji(Gonderen.Bot, yanit));
             return yanit;
+        }
+
+        /// <summary>POST isteğini gönderir; ağ ve HTTP hatalarını anlaşılır mesajlara çevirir.</summary>
+        private async Task<string> IstekGonderAsync(string govde)
+        {
+            using var istek = new HttpRequestMessage(HttpMethod.Post, $"{TemelAdres}{Model}:generateContent");
+            istek.Headers.Add("x-goog-api-key", _apiAnahtari);
+            istek.Content = new StringContent(govde, Encoding.UTF8, "application/json");
+
+            try
+            {
+                using HttpResponseMessage cevap = await _httpClient.SendAsync(istek);
+                string json = await cevap.Content.ReadAsStringAsync();
+
+                if (!cevap.IsSuccessStatusCode)
+                    throw new ChatServisiException(HataMesajiOlustur(cevap.StatusCode, json));
+
+                return json;
+            }
+            catch (HttpRequestException hata)
+            {
+                throw new ChatServisiException("Gemini servisine erişilemedi. İnternet bağlantınızı kontrol edin.", hata);
+            }
+            catch (TaskCanceledException hata)
+            {
+                throw new ChatServisiException("Gemini servisi zamanında yanıt vermedi. Lütfen tekrar deneyin.", hata);
+            }
+        }
+
+        /// <summary>HTTP durum kodunu kullanıcının anlayacağı bir açıklamaya çevirir.</summary>
+        private static string HataMesajiOlustur(HttpStatusCode kod, string json)
+        {
+            // Gemini, geçersiz anahtar için 401 yerine 400 kodu döndürür.
+            if (json.Contains("API_KEY_INVALID"))
+                return "API anahtarı geçersiz. ayarlar.json dosyasındaki anahtarı kontrol edin.";
+
+            return kod switch
+            {
+                HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
+                    "API anahtarının bu işlem için yetkisi yok.",
+                HttpStatusCode.NotFound => "Seçilen model bulunamadı. Başka bir model seçin.",
+                HttpStatusCode.TooManyRequests => "Kullanım sınırına ulaşıldı. Biraz bekleyip tekrar deneyin.",
+                >= HttpStatusCode.InternalServerError =>
+                    $"Gemini servisi şu anda yanıt veremiyor (HTTP {(int)kod}). Biraz sonra tekrar deneyin.",
+                _ => $"İstek başarısız oldu (HTTP {(int)kod})."
+            };
         }
 
         /// <summary>Geçmişi ve yeni mesajı Gemini'nin beklediği JSON biçimine çevirir.</summary>
@@ -64,18 +109,31 @@ namespace YMH219_Chatbot.Servisler
         /// <summary>Yanıt JSON'undaki candidates[0].content.parts metinlerini birleştirir.</summary>
         private static string YanitiCozumle(string json)
         {
-            using JsonDocument belge = JsonDocument.Parse(json);
-            JsonElement parcalar = belge.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts");
-
             var metin = new StringBuilder();
-            foreach (JsonElement parca in parcalar.EnumerateArray())
+            try
             {
-                if (parca.TryGetProperty("text", out JsonElement yazi))
-                    metin.Append(yazi.GetString());
+                using JsonDocument belge = JsonDocument.Parse(json);
+                JsonElement parcalar = belge.RootElement
+                    .GetProperty("candidates")[0]
+                    .GetProperty("content")
+                    .GetProperty("parts");
+
+                foreach (JsonElement parca in parcalar.EnumerateArray())
+                {
+                    if (parca.TryGetProperty("text", out JsonElement yazi))
+                        metin.Append(yazi.GetString());
+                }
             }
+            catch (Exception hata) when (hata is JsonException or KeyNotFoundException
+                                             or InvalidOperationException or IndexOutOfRangeException)
+            {
+                // Güvenlik filtresine takılan isteklerde "candidates" veya "parts" alanı gelmez.
+                throw new ChatServisiException("Modelden geçerli bir yanıt alınamadı. Mesajınızı değiştirip tekrar deneyin.", hata);
+            }
+
+            if (string.IsNullOrWhiteSpace(metin.ToString()))
+                throw new ChatServisiException("Model boş yanıt döndürdü. Lütfen tekrar deneyin.");
+
             return metin.ToString().Trim();
         }
     }
