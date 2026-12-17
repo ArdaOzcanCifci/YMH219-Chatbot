@@ -33,8 +33,11 @@ namespace YMH219_Chatbot.Servisler
         public static IReadOnlyList<string> Modeller { get; } =
             new[] { "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite" };
 
-        /// <summary>Kullanılacak Gemini modelinin adı.</summary>
+        /// <summary>İlk denenecek Gemini modelinin adı.</summary>
         public string Model { get; set; } = Modeller[0];
+
+        /// <summary>Son yanıtı veren model; seçilen model meşgulse ondan farklı olabilir.</summary>
+        public string SonYanitlayanModel { get; private set; } = "";
 
         /// <summary>Botun rolünü belirleyen sistem talimatı; boş bırakılabilir.</summary>
         public string SistemTalimati { get; set; } = "";
@@ -50,7 +53,7 @@ namespace YMH219_Chatbot.Servisler
                 throw new ChatServisiException("Gemini API anahtarı bulunamadı. Lütfen ayarlar.json dosyasını oluşturun.");
 
             var kullaniciMesaji = new ChatMesaji(Gonderen.Kullanici, metin);
-            string json = await IstekGonderAsync(GovdeHazirla(kullaniciMesaji));
+            string json = await UygunModeleGonderAsync(GovdeHazirla(kullaniciMesaji));
             string yanit = YanitiCozumle(json);
 
             // Geçmişe yalnızca başarılı olan soru-yanıt çifti eklenir.
@@ -68,10 +71,32 @@ namespace YMH219_Chatbot.Servisler
             _gecmis.AddRange(yeniGecmis);
         }
 
-        /// <summary>POST isteğini gönderir; ağ ve HTTP hatalarını anlaşılır mesajlara çevirir.</summary>
-        private async Task<string> IstekGonderAsync(string govde)
+        /// <summary>Önce seçilen modeli dener; model yanıt veremiyorsa sırayla diğerlerine geçer.</summary>
+        private async Task<string> UygunModeleGonderAsync(string govde)
         {
-            using var istek = new HttpRequestMessage(HttpMethod.Post, $"{TemelAdres}{Model}:generateContent");
+            ChatServisiException? sonHata = null;
+
+            foreach (string model in Modeller.Prepend(Model).Distinct())
+            {
+                try
+                {
+                    string json = await IstekGonderAsync(model, govde);
+                    SonYanitlayanModel = model;
+                    return json;
+                }
+                catch (ChatServisiException hata) when (hata.BaskaModelDenenebilir)
+                {
+                    sonHata = hata;
+                }
+            }
+
+            throw new ChatServisiException("Modellerin hiçbiri şu anda yanıt veremiyor. Son hata: " + sonHata?.Message, sonHata);
+        }
+
+        /// <summary>POST isteğini gönderir; ağ ve HTTP hatalarını anlaşılır mesajlara çevirir.</summary>
+        private async Task<string> IstekGonderAsync(string model, string govde)
+        {
+            using var istek = new HttpRequestMessage(HttpMethod.Post, $"{TemelAdres}{model}:generateContent");
             istek.Headers.Add("x-goog-api-key", _apiAnahtari);
             istek.Content = new StringContent(govde, Encoding.UTF8, "application/json");
 
@@ -81,7 +106,12 @@ namespace YMH219_Chatbot.Servisler
                 string json = await cevap.Content.ReadAsStringAsync();
 
                 if (!cevap.IsSuccessStatusCode)
-                    throw new ChatServisiException(HataMesajiOlustur(cevap.StatusCode, json));
+                {
+                    throw new ChatServisiException(HataMesajiOlustur(cevap.StatusCode, json))
+                    {
+                        BaskaModelDenenebilir = ModeleOzguHataMi(cevap.StatusCode)
+                    };
+                }
 
                 return json;
             }
@@ -95,6 +125,10 @@ namespace YMH219_Chatbot.Servisler
             }
         }
 
+        /// <summary>Model kaldırılmış, kotası dolmuş veya meşgul ise true döndürür.</summary>
+        private static bool ModeleOzguHataMi(HttpStatusCode kod) =>
+            kod is HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError;
+
         /// <summary>HTTP durum kodunu kullanıcının anlayacağı bir açıklamaya çevirir.</summary>
         private static string HataMesajiOlustur(HttpStatusCode kod, string json)
         {
@@ -106,7 +140,7 @@ namespace YMH219_Chatbot.Servisler
             {
                 HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
                     "API anahtarının bu işlem için yetkisi yok.",
-                HttpStatusCode.NotFound => "Seçilen model bulunamadı. Başka bir model seçin.",
+                HttpStatusCode.NotFound => "Model bulunamadı.",
                 HttpStatusCode.TooManyRequests => "Kullanım sınırına ulaşıldı. Biraz bekleyip tekrar deneyin.",
                 >= HttpStatusCode.InternalServerError =>
                     $"Gemini servisi şu anda yanıt veremiyor (HTTP {(int)kod}). Biraz sonra tekrar deneyin.",

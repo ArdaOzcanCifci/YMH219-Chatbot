@@ -50,7 +50,11 @@ namespace YMH219_Chatbot
                 MesajiEkranaYaz(new ChatMesaji(Gonderen.Kullanici, metin));
                 MesajiEkranaYaz(new ChatMesaji(Gonderen.Bot, yanit));
                 txtMesaj.Clear();
-                lblDurum.Text = "Hazır";
+
+                string yanitlayan = _chatServisi.SonYanitlayanModel;
+                lblDurum.Text = yanitlayan == _chatServisi.Model
+                    ? "Hazır"
+                    : $"{_chatServisi.Model} yanıt veremedi, {yanitlayan} kullanıldı.";
             }
             catch (ChatServisiException hata)
             {

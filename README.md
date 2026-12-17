@@ -27,6 +27,7 @@ Ek bir NuGet paketi kullanılmamıştır.
 - Bağlantı, geçersiz anahtar, kullanım sınırı ve zaman aşımı için anlaşılır hata mesajları
 - Bota rol (sistem talimatı) verme
 - Kullanılacak Gemini modelini seçme
+- Seçilen model meşgulse veya kotası dolduysa otomatik olarak diğer modele geçme
 - Sohbeti JSON dosyasına kaydetme ve dosyadan yükleme
 - Sohbet geçmişini temizleme
 
