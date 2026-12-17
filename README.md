@@ -29,7 +29,7 @@ Ek bir NuGet paketi kullanılmamıştır.
 - Kullanılacak Gemini modelini seçme
 - Seçilen model meşgulse veya kotası dolduysa otomatik olarak diğer modele geçme
 - Sol panelde sohbet listesi: her sohbet otomatik kaydedilir, yeni başlatılan sohbet listenin en üstüne eklenir
-- Sohbetleri arşivleme / arşivden çıkarma, silme (onaylı) ve yeniden adlandırma (sohbete sağ tıklayın)
+- Sohbetleri favorilere ekleme (favoriler ★ ile listenin en üstünde durur), silme (onaylı) ve yeniden adlandırma (sohbete sağ tıklayın)
 - Sohbeti JSON dosyasına dışa aktarma ve dosyadan içe aktarma
 - Açık sohbetin geçmişini temizleme
 
@@ -70,7 +70,7 @@ Gereksinimler: Windows, .NET 10 SDK, .NET 10 destekleyen Visual Studio ve intern
 | --- | --- |
 | `Form1.cs` | Arayüz olayları |
 | `Modeller/ChatMesaji.cs` | Tek bir mesajı temsil eder |
-| `Modeller/Sohbet.cs` | Başlığı, tarihi, arşiv durumu ve mesajlarıyla bir sohbet |
+| `Modeller/Sohbet.cs` | Başlığı, tarihi, favori durumu ve mesajlarıyla bir sohbet |
 | `Servisler/ChatServisi.cs` | Gemini isteği, yanıt çözümleme ve konuşma geçmişi |
 | `Servisler/ChatServisiException.cs` | Kullanıcıya gösterilebilir sohbet hatası |
 | `Servisler/AyarServisi.cs` | API anahtarını okur |
