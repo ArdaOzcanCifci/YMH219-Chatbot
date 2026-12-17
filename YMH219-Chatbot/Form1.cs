@@ -5,6 +5,9 @@ namespace YMH219_Chatbot
 {
     public partial class Form1 : Form
     {
+        private const string VarsayilanRol =
+            "Sen yardımsever bir ders asistanısın. Kısa ve anlaşılır Türkçe yanıtlar ver. Markdown kullanma, düz metin yaz.";
+
         private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(60) };
 
         private readonly ChatServisi _chatServisi;
@@ -15,6 +18,10 @@ namespace YMH219_Chatbot
 
             string apiAnahtari = AyarServisi.ApiAnahtariniOku();
             _chatServisi = new ChatServisi(_httpClient, apiAnahtari);
+
+            cmbModel.Items.AddRange(ChatServisi.Modeller.ToArray());
+            cmbModel.SelectedItem = _chatServisi.Model;
+            txtRol.Text = VarsayilanRol;
 
             if (apiAnahtari.Length == 0)
                 lblDurum.Text = "API anahtarı bulunamadı. Kurulum için README dosyasına bakın.";
@@ -28,6 +35,9 @@ namespace YMH219_Chatbot
                 lblDurum.Text = "Lütfen bir mesaj yazın.";
                 return;
             }
+
+            _chatServisi.Model = cmbModel.Text;
+            _chatServisi.SistemTalimati = txtRol.Text.Trim();
 
             MesgulAyarla(true);
             try
@@ -52,6 +62,14 @@ namespace YMH219_Chatbot
             }
         }
 
+        private void btnTemizle_Click(object? sender, EventArgs e)
+        {
+            _chatServisi.GecmisiTemizle();
+            rtbSohbet.Clear();
+            lblDurum.Text = "Sohbet geçmişi temizlendi.";
+            txtMesaj.Focus();
+        }
+
         private void txtMesaj_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter && !e.Shift)
@@ -64,6 +82,7 @@ namespace YMH219_Chatbot
         /// <summary>Yanıt beklenirken yeni işlem başlatılmasını engeller.</summary>
         private void MesgulAyarla(bool mesgul)
         {
+            pnlUst.Enabled = !mesgul;
             pnlAlt.Enabled = !mesgul;
             UseWaitCursor = mesgul;
             if (mesgul)

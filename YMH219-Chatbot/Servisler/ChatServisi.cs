@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using YMH219_Chatbot.Modeller;
 
 namespace YMH219_Chatbot.Servisler
@@ -13,6 +14,11 @@ namespace YMH219_Chatbot.Servisler
     {
         private const string TemelAdres = "https://generativelanguage.googleapis.com/v1beta/models/";
 
+        private static readonly JsonSerializerOptions _jsonAyarlari = new()
+        {
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        };
+
         private readonly HttpClient _httpClient;
         private readonly string _apiAnahtari;
         private readonly List<ChatMesaji> _gecmis = new();
@@ -23,8 +29,15 @@ namespace YMH219_Chatbot.Servisler
             _apiAnahtari = apiAnahtari;
         }
 
+        /// <summary>Arayüzde seçilebilen Gemini modelleri.</summary>
+        public static IReadOnlyList<string> Modeller { get; } =
+            new[] { "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite" };
+
         /// <summary>Kullanılacak Gemini modelinin adı.</summary>
-        public string Model { get; set; } = "gemini-3.8-flash";
+        public string Model { get; set; } = Modeller[0];
+
+        /// <summary>Botun rolünü belirleyen sistem talimatı; boş bırakılabilir.</summary>
+        public string SistemTalimati { get; set; } = "";
 
         /// <summary>Konuşma geçmişi dışarıya salt okunur olarak açılır.</summary>
         public IReadOnlyList<ChatMesaji> Gecmis => _gecmis;
@@ -45,6 +58,8 @@ namespace YMH219_Chatbot.Servisler
             _gecmis.Add(new ChatMesaji(Gonderen.Bot, yanit));
             return yanit;
         }
+
+        public void GecmisiTemizle() => _gecmis.Clear();
 
         /// <summary>POST isteğini gönderir; ağ ve HTTP hatalarını anlaşılır mesajlara çevirir.</summary>
         private async Task<string> IstekGonderAsync(string govde)
@@ -97,13 +112,17 @@ namespace YMH219_Chatbot.Servisler
         {
             var govde = new
             {
+                // Boş talimat geçersiz sayıldığı için alan yalnızca doluysa gönderilir.
+                system_instruction = string.IsNullOrWhiteSpace(SistemTalimati)
+                    ? null
+                    : new { parts = new[] { new { text = SistemTalimati } } },
                 contents = _gecmis.Append(yeniMesaj).Select(m => new
                 {
                     role = m.Gonderen == Gonderen.Kullanici ? "user" : "model",
                     parts = new[] { new { text = m.Metin } }
                 })
             };
-            return JsonSerializer.Serialize(govde);
+            return JsonSerializer.Serialize(govde, _jsonAyarlari);
         }
 
         /// <summary>Yanıt JSON'undaki candidates[0].content.parts metinlerini birleştirir.</summary>

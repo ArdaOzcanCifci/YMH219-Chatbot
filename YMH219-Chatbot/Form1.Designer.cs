@@ -28,15 +28,78 @@
         /// </summary>
         private void InitializeComponent()
         {
+            pnlUst = new Panel();
+            lblModel = new Label();
+            cmbModel = new ComboBox();
+            btnTemizle = new Button();
+            lblRol = new Label();
+            txtRol = new TextBox();
             rtbSohbet = new RichTextBox();
             pnlAlt = new Panel();
             txtMesaj = new TextBox();
             btnGonder = new Button();
             durumCubugu = new StatusStrip();
             lblDurum = new ToolStripStatusLabel();
+            pnlUst.SuspendLayout();
             pnlAlt.SuspendLayout();
             durumCubugu.SuspendLayout();
             SuspendLayout();
+            // 
+            // pnlUst
+            // 
+            pnlUst.Controls.Add(lblModel);
+            pnlUst.Controls.Add(cmbModel);
+            pnlUst.Controls.Add(btnTemizle);
+            pnlUst.Controls.Add(lblRol);
+            pnlUst.Controls.Add(txtRol);
+            pnlUst.Location = new Point(0, 0);
+            pnlUst.Name = "pnlUst";
+            pnlUst.Dock = DockStyle.Top;
+            pnlUst.Size = new Size(800, 78);
+            pnlUst.TabIndex = 1;
+            // 
+            // lblModel
+            // 
+            lblModel.Name = "lblModel";
+            lblModel.AutoSize = true;
+            lblModel.Location = new Point(12, 15);
+            lblModel.TabIndex = 0;
+            lblModel.Text = "Model:";
+            // 
+            // cmbModel
+            // 
+            cmbModel.Name = "cmbModel";
+            cmbModel.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbModel.Location = new Point(80, 11);
+            cmbModel.Size = new Size(200, 23);
+            cmbModel.TabIndex = 1;
+            // 
+            // btnTemizle
+            // 
+            btnTemizle.Name = "btnTemizle";
+            btnTemizle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnTemizle.Click += btnTemizle_Click;
+            btnTemizle.Location = new Point(688, 10);
+            btnTemizle.Size = new Size(100, 27);
+            btnTemizle.TabIndex = 4;
+            btnTemizle.Text = "Temizle";
+            btnTemizle.UseVisualStyleBackColor = true;
+            // 
+            // lblRol
+            // 
+            lblRol.Name = "lblRol";
+            lblRol.AutoSize = true;
+            lblRol.Location = new Point(12, 49);
+            lblRol.TabIndex = 5;
+            lblRol.Text = "Bot rolü:";
+            // 
+            // txtRol
+            // 
+            txtRol.Name = "txtRol";
+            txtRol.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            txtRol.Location = new Point(80, 45);
+            txtRol.Size = new Size(708, 23);
+            txtRol.TabIndex = 6;
             // 
             // rtbSohbet
             // 
@@ -101,12 +164,15 @@
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 560);
             Controls.Add(rtbSohbet);
+            Controls.Add(pnlUst);
             Controls.Add(pnlAlt);
             Controls.Add(durumCubugu);
             MinimumSize = new Size(640, 420);
             Name = "Form1";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "YMH219 Chatbot";
+            pnlUst.ResumeLayout(false);
+            pnlUst.PerformLayout();
             pnlAlt.ResumeLayout(false);
             pnlAlt.PerformLayout();
             durumCubugu.ResumeLayout(false);
@@ -117,6 +183,12 @@
 
         #endregion
 
+        private Panel pnlUst;
+        private Label lblModel;
+        private ComboBox cmbModel;
+        private Button btnTemizle;
+        private Label lblRol;
+        private TextBox txtRol;
         private RichTextBox rtbSohbet;
         private Panel pnlAlt;
         private TextBox txtMesaj;
