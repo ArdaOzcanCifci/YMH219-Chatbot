@@ -9,4 +9,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- API anahtarını içeren dosya depoda yoktur; varsa çıktı klasörüne kopyalanır. -->
+  <ItemGroup>
+    <None Update="ayarlar.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>
