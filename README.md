@@ -61,6 +61,9 @@ Gereksinimler: Windows, .NET 10 SDK, .NET 10 destekleyen Visual Studio ve intern
 ### Ana ekran
 ![Ana ekran](ekran-goruntuleri/ana-ekran.png)
 
+### Sohbet ekranı (favorilere eklenmiş sohbet)
+![Sohbet ekranı](ekran-goruntuleri/sohbet-ekran.png)
+
 ### Geçersiz API anahtarında gösterilen hata
 ![Hata mesajı](ekran-goruntuleri/hata-mesaji.png)
 
