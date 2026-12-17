@@ -28,10 +28,13 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             pnlSol = new Panel();
             lstSohbetler = new ListBox();
             pnlSolAlt = new Panel();
             chkArsiv = new CheckBox();
+            btnArsivle = new Button();
+            btnSil = new Button();
             btnYeniSohbet = new Button();
             pnlYeniBosluk = new Panel();
             pnlUst = new Panel();
@@ -47,6 +50,10 @@
             txtMesaj = new TextBox();
             btnGonder = new Button();
             durumCubugu = new StatusStrip();
+            cmsSohbet = new ContextMenuStrip(components);
+            tsmiYenidenAdlandir = new ToolStripMenuItem();
+            tsmiArsivle = new ToolStripMenuItem();
+            tsmiSil = new ToolStripMenuItem();
             lblDurum = new ToolStripStatusLabel();
             pnlSol.SuspendLayout();
             pnlSolAlt.SuspendLayout();
@@ -54,6 +61,7 @@
             pnlUst.SuspendLayout();
             pnlAlt.SuspendLayout();
             durumCubugu.SuspendLayout();
+            cmsSohbet.SuspendLayout();
             SuspendLayout();
             // 
             // pnlSol
@@ -75,22 +83,26 @@
             lstSohbetler.Name = "lstSohbetler";
             lstSohbetler.BackColor = Color.FromArgb(243, 244, 246);
             lstSohbetler.BorderStyle = BorderStyle.None;
+            lstSohbetler.ContextMenuStrip = cmsSohbet;
             lstSohbetler.Dock = DockStyle.Fill;
             lstSohbetler.Font = new Font("Segoe UI", 10F);
             lstSohbetler.IntegralHeight = false;
             lstSohbetler.ItemHeight = 17;
             lstSohbetler.Location = new Point(8, 52);
+            lstSohbetler.MouseDown += lstSohbetler_MouseDown;
             lstSohbetler.SelectedIndexChanged += lstSohbetler_SelectedIndexChanged;
-            lstSohbetler.Size = new Size(224, 452);
+            lstSohbetler.Size = new Size(224, 412);
             lstSohbetler.TabIndex = 1;
             // 
             // pnlSolAlt
             // 
             pnlSolAlt.Controls.Add(chkArsiv);
+            pnlSolAlt.Controls.Add(btnArsivle);
+            pnlSolAlt.Controls.Add(btnSil);
             pnlSolAlt.Name = "pnlSolAlt";
             pnlSolAlt.Dock = DockStyle.Bottom;
-            pnlSolAlt.Location = new Point(8, 504);
-            pnlSolAlt.Size = new Size(224, 34);
+            pnlSolAlt.Location = new Point(8, 464);
+            pnlSolAlt.Size = new Size(224, 74);
             pnlSolAlt.TabIndex = 2;
             // 
             // chkArsiv
@@ -102,6 +114,26 @@
             chkArsiv.TabIndex = 0;
             chkArsiv.Text = "Arşivlenenleri göster";
             chkArsiv.UseVisualStyleBackColor = true;
+            // 
+            // btnArsivle
+            // 
+            btnArsivle.Name = "btnArsivle";
+            btnArsivle.Click += btnArsivle_Click;
+            btnArsivle.Location = new Point(0, 36);
+            btnArsivle.Size = new Size(108, 28);
+            btnArsivle.TabIndex = 1;
+            btnArsivle.Text = "Arşivle";
+            btnArsivle.UseVisualStyleBackColor = true;
+            // 
+            // btnSil
+            // 
+            btnSil.Name = "btnSil";
+            btnSil.Click += btnSil_Click;
+            btnSil.Location = new Point(116, 36);
+            btnSil.Size = new Size(108, 28);
+            btnSil.TabIndex = 2;
+            btnSil.Text = "Sil";
+            btnSil.UseVisualStyleBackColor = true;
             // 
             // btnYeniSohbet
             // 
@@ -256,6 +288,34 @@
             durumCubugu.Size = new Size(1040, 22);
             durumCubugu.TabIndex = 4;
             // 
+            // cmsSohbet
+            // 
+            cmsSohbet.Items.AddRange(new ToolStripItem[] { tsmiYenidenAdlandir, tsmiArsivle, tsmiSil });
+            cmsSohbet.Size = new Size(170, 70);
+            cmsSohbet.Name = "cmsSohbet";
+            cmsSohbet.Opening += cmsSohbet_Opening;
+            // 
+            // tsmiYenidenAdlandir
+            // 
+            tsmiYenidenAdlandir.Name = "tsmiYenidenAdlandir";
+            tsmiYenidenAdlandir.Size = new Size(169, 22);
+            tsmiYenidenAdlandir.Text = "Yeniden adlandır";
+            tsmiYenidenAdlandir.Click += tsmiYenidenAdlandir_Click;
+            // 
+            // tsmiArsivle
+            // 
+            tsmiArsivle.Name = "tsmiArsivle";
+            tsmiArsivle.Size = new Size(169, 22);
+            tsmiArsivle.Text = "Arşivle";
+            tsmiArsivle.Click += btnArsivle_Click;
+            // 
+            // tsmiSil
+            // 
+            tsmiSil.Name = "tsmiSil";
+            tsmiSil.Size = new Size(169, 22);
+            tsmiSil.Text = "Sil";
+            tsmiSil.Click += btnSil_Click;
+            // 
             // lblDurum
             // 
             lblDurum.Name = "lblDurum";
@@ -287,6 +347,7 @@
             pnlAlt.PerformLayout();
             durumCubugu.ResumeLayout(false);
             durumCubugu.PerformLayout();
+            cmsSohbet.ResumeLayout(false);
             ResumeLayout(false);
             PerformLayout();
         }
@@ -297,6 +358,8 @@
         private ListBox lstSohbetler;
         private Panel pnlSolAlt;
         private CheckBox chkArsiv;
+        private Button btnArsivle;
+        private Button btnSil;
         private Button btnYeniSohbet;
         private Panel pnlYeniBosluk;
         private Panel pnlUst;
@@ -312,6 +375,10 @@
         private TextBox txtMesaj;
         private Button btnGonder;
         private StatusStrip durumCubugu;
+        private ContextMenuStrip cmsSohbet;
+        private ToolStripMenuItem tsmiYenidenAdlandir;
+        private ToolStripMenuItem tsmiArsivle;
+        private ToolStripMenuItem tsmiSil;
         private ToolStripStatusLabel lblDurum;
     }
 }

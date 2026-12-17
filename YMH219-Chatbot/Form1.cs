@@ -91,6 +91,104 @@ namespace YMH219_Chatbot
             SohbetiAc(secilen);
         }
 
+        private void btnArsivle_Click(object? sender, EventArgs e)
+        {
+            Sohbet? sohbet = SeciliSohbet();
+            if (sohbet is null)
+                return;
+
+            sohbet.Arsivlendi = !sohbet.Arsivlendi;
+            if (!SohbetiDiskeYaz(sohbet))
+            {
+                sohbet.Arsivlendi = !sohbet.Arsivlendi; // kayıt başarısızsa değişikliği geri al
+                return;
+            }
+
+            if (sohbet.Arsivlendi)
+            {
+                // Arşivlenen sohbet ana listeden kalkar; açıksa yeni sohbete geçilir.
+                if (sohbet == _aktifSohbet)
+                    YeniSohbetBaslat();
+                ListeyiYenile();
+                lblDurum.Text = $"\"{sohbet.Baslik}\" arşivlendi.";
+            }
+            else
+            {
+                // Arşivden çıkan sohbet açık kalır ve ana listede gösterilir.
+                chkArsiv.Checked = false;
+                lblDurum.Text = $"\"{sohbet.Baslik}\" arşivden çıkarıldı.";
+            }
+        }
+
+        private void btnSil_Click(object? sender, EventArgs e)
+        {
+            Sohbet? sohbet = SeciliSohbet();
+            if (sohbet is null)
+                return;
+
+            DialogResult onay = MessageBox.Show(this,
+                $"\"{sohbet.Baslik}\" sohbeti kalıcı olarak silinecek. Emin misiniz?", "Sohbeti sil",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (onay != DialogResult.Yes)
+                return;
+
+            try
+            {
+                _depo.Sil(sohbet);
+            }
+            catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
+            {
+                HataGoster("Sohbet silinemedi: " + hata.Message);
+                return;
+            }
+
+            _sohbetler.Remove(sohbet);
+            if (sohbet == _aktifSohbet)
+                YeniSohbetBaslat();
+            ListeyiYenile();
+            lblDurum.Text = "Sohbet silindi.";
+        }
+
+        private void tsmiYenidenAdlandir_Click(object? sender, EventArgs e)
+        {
+            Sohbet? sohbet = SeciliSohbet();
+            if (sohbet is null)
+                return;
+
+            string yeniAd = Microsoft.VisualBasic.Interaction
+                .InputBox("Sohbetin yeni adı:", "Yeniden adlandır", sohbet.Baslik).Trim();
+            if (yeniAd.Length == 0 || yeniAd == sohbet.Baslik)
+                return; // İptal edildi veya ad değişmedi
+
+            string eskiAd = sohbet.Baslik;
+            sohbet.Baslik = Sohbet.BaslikOlustur(yeniAd);
+            if (!SohbetiDiskeYaz(sohbet))
+            {
+                sohbet.Baslik = eskiAd;
+                return;
+            }
+
+            ListeyiYenile();
+            lblDurum.Text = "Sohbet yeniden adlandırıldı.";
+        }
+
+        /// <summary>Sağ tıklanan sohbeti seçer; menü o sohbet için açılır.</summary>
+        private void lstSohbetler_MouseDown(object? sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Right)
+                return;
+
+            int indeks = lstSohbetler.IndexFromPoint(e.Location);
+            if (indeks != ListBox.NoMatches)
+                lstSohbetler.SelectedIndex = indeks;
+        }
+
+        private void cmsSohbet_Opening(object? sender, System.ComponentModel.CancelEventArgs e)
+        {
+            // Boş alana sağ tıklanırsa menü açılmaz.
+            e.Cancel = lstSohbetler.SelectedItem is null;
+        }
+
         private void chkArsiv_CheckedChanged(object? sender, EventArgs e) => ListeyiYenile();
 
         private void btnTemizle_Click(object? sender, EventArgs e)
@@ -239,6 +337,19 @@ namespace YMH219_Chatbot
             lstSohbetler.SelectedIndex = _aktifSohbet is null ? -1 : lstSohbetler.Items.IndexOf(_aktifSohbet);
             lstSohbetler.EndUpdate();
             _listeGuncelleniyor = false;
+
+            // Arşiv görünümünde aynı düğme sohbeti arşivden çıkarır.
+            btnArsivle.Text = chkArsiv.Checked ? "Arşivden çıkar" : "Arşivle";
+            tsmiArsivle.Text = btnArsivle.Text;
+        }
+
+        private Sohbet? SeciliSohbet()
+        {
+            if (lstSohbetler.SelectedItem is Sohbet sohbet)
+                return sohbet;
+
+            lblDurum.Text = "Önce soldaki listeden bir sohbet seçin.";
+            return null;
         }
 
         private void HataGoster(string mesaj) =>
