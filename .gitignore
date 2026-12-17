@@ -1,0 +1,15 @@
+# Derleme ciktilari
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# NuGet
+packages/
+*.nupkg
+
+# Gemini API anahtarini iceren yerel ayar dosyasi (ASLA yuklenmemeli)
+ayarlar.json
