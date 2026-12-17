@@ -4,7 +4,7 @@ Google Gemini modeline bağlanarak kullanıcıyla sohbet eden bir Windows Forms 
 Nesne Tabanlı Programlama (YMH 219) dersi ek uygulama ödevi olarak geliştirilmiştir.
 
 **Öğrenci:** Arda Özcan Çifci
-**Öğrenci No:** _(buraya yazılacak)_
+**Öğrenci No:** 250542012
 
 ## Projenin Amacı
 
@@ -28,8 +28,10 @@ Ek bir NuGet paketi kullanılmamıştır.
 - Bota rol (sistem talimatı) verme
 - Kullanılacak Gemini modelini seçme
 - Seçilen model meşgulse veya kotası dolduysa otomatik olarak diğer modele geçme
-- Sohbeti JSON dosyasına kaydetme ve dosyadan yükleme
-- Sohbet geçmişini temizleme
+- Sol panelde sohbet listesi: her sohbet otomatik kaydedilir, yeni başlatılan sohbet listenin en üstüne eklenir
+- Sohbetleri arşivleme / arşivden çıkarma, silme (onaylı) ve yeniden adlandırma (sohbete sağ tıklayın)
+- Sohbeti JSON dosyasına dışa aktarma ve dosyadan içe aktarma
+- Açık sohbetin geçmişini temizleme
 
 ## Kurulum ve Çalıştırma
 
@@ -68,10 +70,13 @@ Gereksinimler: Windows, .NET 10 SDK, .NET 10 destekleyen Visual Studio ve intern
 | --- | --- |
 | `Form1.cs` | Arayüz olayları |
 | `Modeller/ChatMesaji.cs` | Tek bir mesajı temsil eder |
+| `Modeller/Sohbet.cs` | Başlığı, tarihi, arşiv durumu ve mesajlarıyla bir sohbet |
 | `Servisler/ChatServisi.cs` | Gemini isteği, yanıt çözümleme ve konuşma geçmişi |
 | `Servisler/ChatServisiException.cs` | Kullanıcıya gösterilebilir sohbet hatası |
 | `Servisler/AyarServisi.cs` | API anahtarını okur |
-| `Servisler/GecmisDosyaServisi.cs` | Geçmişi dosyaya yazar ve dosyadan okur |
+| `Servisler/SohbetDeposu.cs` | Sohbetleri ayrı JSON dosyalarında saklar, okur ve siler |
+| `Servisler/GecmisDosyaServisi.cs` | Sohbeti dışa / içe aktarır |
+| `Servisler/JsonSecenekleri.cs` | Dosyalar için ortak JSON ayarları |
 
 ## Bilinen Sınırlamalar / Geliştirme Notları
 
@@ -79,5 +84,6 @@ Gereksinimler: Windows, .NET 10 SDK, .NET 10 destekleyen Visual Studio ve intern
 - Her istekte geçmişin tamamı gönderilir; çok uzun sohbetlerde kota daha hızlı tükenir.
 - Yanıt parça parça değil, tamamlanınca gösterilir.
 - Markdown biçimlendirmesi işlenmez; bu yüzden varsayılan rol düz metin ister.
-- Sohbet otomatik kaydedilmez; "Kaydet" düğmesi kullanılmalıdır.
+- Sohbetler `%LOCALAPPDATA%\YMH219-Chatbot\Sohbetler` klasöründe saklanır; başka bilgisayara taşınmak için "Dışa aktar" kullanılmalıdır.
+- Sohbette arama yoktur.
 - Google bir modeli kullanımdan kaldırırsa `ChatServisi.Modeller` listesi güncellenmelidir.
