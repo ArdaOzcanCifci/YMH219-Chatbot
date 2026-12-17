@@ -9,7 +9,8 @@ namespace YMH219_Chatbot.Modeller
         public string Id { get; init; } = Guid.NewGuid().ToString("N");
         public string Baslik { get; set; } = "Yeni sohbet";
         public DateTime GuncellenmeTarihi { get; set; } = DateTime.Now;
-        public bool Arsivlendi { get; set; }
+        /// <summary>Favori sohbetler listenin en üstünde gösterilir.</summary>
+        public bool Favori { get; set; }
         public List<ChatMesaji> Mesajlar { get; set; } = new();
 
         /// <summary>Metni tek satırlık, kısa bir başlığa çevirir.</summary>
@@ -19,7 +20,7 @@ namespace YMH219_Chatbot.Modeller
             return tekSatir.Length <= BaslikUzunlugu ? tekSatir : tekSatir[..BaslikUzunlugu].TrimEnd() + "…";
         }
 
-        /// <summary>ListBox sohbeti bu metinle gösterir.</summary>
-        public override string ToString() => Baslik;
+        /// <summary>ListBox sohbeti bu metinle gösterir; favoriler yıldızla işaretlenir.</summary>
+        public override string ToString() => Favori ? "★ " + Baslik : Baslik;
     }
 }

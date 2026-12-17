@@ -32,8 +32,7 @@
             pnlSol = new Panel();
             lstSohbetler = new ListBox();
             pnlSolAlt = new Panel();
-            chkArsiv = new CheckBox();
-            btnArsivle = new Button();
+            btnFavori = new Button();
             btnSil = new Button();
             btnYeniSohbet = new Button();
             pnlYeniBosluk = new Panel();
@@ -52,7 +51,7 @@
             durumCubugu = new StatusStrip();
             cmsSohbet = new ContextMenuStrip(components);
             tsmiYenidenAdlandir = new ToolStripMenuItem();
-            tsmiArsivle = new ToolStripMenuItem();
+            tsmiFavori = new ToolStripMenuItem();
             tsmiSil = new ToolStripMenuItem();
             lblDurum = new ToolStripStatusLabel();
             pnlSol.SuspendLayout();
@@ -91,47 +90,36 @@
             lstSohbetler.Location = new Point(8, 52);
             lstSohbetler.MouseDown += lstSohbetler_MouseDown;
             lstSohbetler.SelectedIndexChanged += lstSohbetler_SelectedIndexChanged;
-            lstSohbetler.Size = new Size(224, 412);
+            lstSohbetler.Size = new Size(224, 446);
             lstSohbetler.TabIndex = 1;
             // 
             // pnlSolAlt
             // 
-            pnlSolAlt.Controls.Add(chkArsiv);
-            pnlSolAlt.Controls.Add(btnArsivle);
+            pnlSolAlt.Controls.Add(btnFavori);
             pnlSolAlt.Controls.Add(btnSil);
             pnlSolAlt.Name = "pnlSolAlt";
             pnlSolAlt.Dock = DockStyle.Bottom;
-            pnlSolAlt.Location = new Point(8, 464);
+            pnlSolAlt.Location = new Point(8, 498);
             pnlSolAlt.Size = new Size(224, 74);
             pnlSolAlt.TabIndex = 2;
             // 
-            // chkArsiv
+            // btnFavori
             // 
-            chkArsiv.Name = "chkArsiv";
-            chkArsiv.AutoSize = true;
-            chkArsiv.CheckedChanged += chkArsiv_CheckedChanged;
-            chkArsiv.Location = new Point(2, 8);
-            chkArsiv.TabIndex = 0;
-            chkArsiv.Text = "Arşivlenenleri göster";
-            chkArsiv.UseVisualStyleBackColor = true;
-            // 
-            // btnArsivle
-            // 
-            btnArsivle.Name = "btnArsivle";
-            btnArsivle.Click += btnArsivle_Click;
-            btnArsivle.Location = new Point(0, 36);
-            btnArsivle.Size = new Size(108, 28);
-            btnArsivle.TabIndex = 1;
-            btnArsivle.Text = "Arşivle";
-            btnArsivle.UseVisualStyleBackColor = true;
+            btnFavori.Name = "btnFavori";
+            btnFavori.Click += btnFavori_Click;
+            btnFavori.Location = new Point(0, 6);
+            btnFavori.Size = new Size(108, 28);
+            btnFavori.TabIndex = 0;
+            btnFavori.Text = "Favorilere ekle";
+            btnFavori.UseVisualStyleBackColor = true;
             // 
             // btnSil
             // 
             btnSil.Name = "btnSil";
             btnSil.Click += btnSil_Click;
-            btnSil.Location = new Point(116, 36);
+            btnSil.Location = new Point(116, 6);
             btnSil.Size = new Size(108, 28);
-            btnSil.TabIndex = 2;
+            btnSil.TabIndex = 1;
             btnSil.Text = "Sil";
             btnSil.UseVisualStyleBackColor = true;
             // 
@@ -290,7 +278,7 @@
             // 
             // cmsSohbet
             // 
-            cmsSohbet.Items.AddRange(new ToolStripItem[] { tsmiYenidenAdlandir, tsmiArsivle, tsmiSil });
+            cmsSohbet.Items.AddRange(new ToolStripItem[] { tsmiYenidenAdlandir, tsmiFavori, tsmiSil });
             cmsSohbet.Size = new Size(170, 70);
             cmsSohbet.Name = "cmsSohbet";
             cmsSohbet.Opening += cmsSohbet_Opening;
@@ -302,12 +290,12 @@
             tsmiYenidenAdlandir.Text = "Yeniden adlandır";
             tsmiYenidenAdlandir.Click += tsmiYenidenAdlandir_Click;
             // 
-            // tsmiArsivle
+            // tsmiFavori
             // 
-            tsmiArsivle.Name = "tsmiArsivle";
-            tsmiArsivle.Size = new Size(169, 22);
-            tsmiArsivle.Text = "Arşivle";
-            tsmiArsivle.Click += btnArsivle_Click;
+            tsmiFavori.Name = "tsmiFavori";
+            tsmiFavori.Size = new Size(169, 22);
+            tsmiFavori.Text = "Favorilere ekle";
+            tsmiFavori.Click += btnFavori_Click;
             // 
             // tsmiSil
             // 
@@ -357,8 +345,7 @@
         private Panel pnlSol;
         private ListBox lstSohbetler;
         private Panel pnlSolAlt;
-        private CheckBox chkArsiv;
-        private Button btnArsivle;
+        private Button btnFavori;
         private Button btnSil;
         private Button btnYeniSohbet;
         private Panel pnlYeniBosluk;
@@ -377,7 +364,7 @@
         private StatusStrip durumCubugu;
         private ContextMenuStrip cmsSohbet;
         private ToolStripMenuItem tsmiYenidenAdlandir;
-        private ToolStripMenuItem tsmiArsivle;
+        private ToolStripMenuItem tsmiFavori;
         private ToolStripMenuItem tsmiSil;
         private ToolStripStatusLabel lblDurum;
     }

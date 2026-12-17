@@ -85,39 +85,31 @@ namespace YMH219_Chatbot
 
         private void lstSohbetler_SelectedIndexChanged(object? sender, EventArgs e)
         {
+            FavoriDugmesiniGuncelle();
+
             if (_listeGuncelleniyor || lstSohbetler.SelectedItem is not Sohbet secilen || secilen == _aktifSohbet)
                 return;
 
             SohbetiAc(secilen);
         }
 
-        private void btnArsivle_Click(object? sender, EventArgs e)
+        private void btnFavori_Click(object? sender, EventArgs e)
         {
             Sohbet? sohbet = SeciliSohbet();
             if (sohbet is null)
                 return;
 
-            sohbet.Arsivlendi = !sohbet.Arsivlendi;
+            sohbet.Favori = !sohbet.Favori;
             if (!SohbetiDiskeYaz(sohbet))
             {
-                sohbet.Arsivlendi = !sohbet.Arsivlendi; // kayıt başarısızsa değişikliği geri al
+                sohbet.Favori = !sohbet.Favori; // kayıt başarısızsa değişikliği geri al
                 return;
             }
 
-            if (sohbet.Arsivlendi)
-            {
-                // Arşivlenen sohbet ana listeden kalkar; açıksa yeni sohbete geçilir.
-                if (sohbet == _aktifSohbet)
-                    YeniSohbetBaslat();
-                ListeyiYenile();
-                lblDurum.Text = $"\"{sohbet.Baslik}\" arşivlendi.";
-            }
-            else
-            {
-                // Arşivden çıkan sohbet açık kalır ve ana listede gösterilir.
-                chkArsiv.Checked = false;
-                lblDurum.Text = $"\"{sohbet.Baslik}\" arşivden çıkarıldı.";
-            }
+            ListeyiYenile(); // favori en üste taşınır
+            lblDurum.Text = sohbet.Favori
+                ? $"\"{sohbet.Baslik}\" favorilere eklendi."
+                : $"\"{sohbet.Baslik}\" favorilerden çıkarıldı.";
         }
 
         private void btnSil_Click(object? sender, EventArgs e)
@@ -189,8 +181,6 @@ namespace YMH219_Chatbot
             e.Cancel = lstSohbetler.SelectedItem is null;
         }
 
-        private void chkArsiv_CheckedChanged(object? sender, EventArgs e) => ListeyiYenile();
-
         private void btnTemizle_Click(object? sender, EventArgs e)
         {
             _chatServisi.GecmisiTemizle();
@@ -249,7 +239,6 @@ namespace YMH219_Chatbot
                     return;
 
                 _sohbetler.Add(sohbet);
-                chkArsiv.Checked = false;
                 SohbetiAc(sohbet);
                 ListeyiYenile();
                 lblDurum.Text = "Sohbet içe aktarıldı.";
@@ -320,7 +309,7 @@ namespace YMH219_Chatbot
             txtMesaj.Focus();
         }
 
-        /// <summary>Listeyi seçili görünüme (normal/arşiv) göre en yeni sohbet üstte olacak şekilde doldurur.</summary>
+        /// <summary>Listeyi önce favoriler, sonra en son güncellenen sohbet üstte olacak şekilde doldurur.</summary>
         private void ListeyiYenile()
         {
             _listeGuncelleniyor = true;
@@ -328,8 +317,8 @@ namespace YMH219_Chatbot
             lstSohbetler.Items.Clear();
 
             foreach (Sohbet sohbet in _sohbetler
-                         .Where(s => s.Arsivlendi == chkArsiv.Checked)
-                         .OrderByDescending(s => s.GuncellenmeTarihi))
+                         .OrderByDescending(s => s.Favori)
+                         .ThenByDescending(s => s.GuncellenmeTarihi))
             {
                 lstSohbetler.Items.Add(sohbet);
             }
@@ -337,10 +326,15 @@ namespace YMH219_Chatbot
             lstSohbetler.SelectedIndex = _aktifSohbet is null ? -1 : lstSohbetler.Items.IndexOf(_aktifSohbet);
             lstSohbetler.EndUpdate();
             _listeGuncelleniyor = false;
+            FavoriDugmesiniGuncelle();
+        }
 
-            // Arşiv görünümünde aynı düğme sohbeti arşivden çıkarır.
-            btnArsivle.Text = chkArsiv.Checked ? "Arşivden çıkar" : "Arşivle";
-            tsmiArsivle.Text = btnArsivle.Text;
+        /// <summary>Seçili sohbet favoriyse aynı düğme onu favorilerden çıkarır.</summary>
+        private void FavoriDugmesiniGuncelle()
+        {
+            bool favori = lstSohbetler.SelectedItem is Sohbet { Favori: true };
+            btnFavori.Text = favori ? "Favoriden çıkar" : "Favorilere ekle";
+            tsmiFavori.Text = btnFavori.Text;
         }
 
         private Sohbet? SeciliSohbet()
